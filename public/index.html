@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A dynamic Web GIS of hospitals and diagnostic laboratories in sector E-11, Islamabad, built with PostgreSQL, PostGIS, Express and Leaflet.">
+  <meta name="author" content="Muhammad Abdullah">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fafafc">
+  <title>E-11 Health Facilities | Web GIS Application</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#map-section">Skip to map</a>
+
+  <header class="globalnav" id="top">
+    <div class="globalnav-inner">
+      <a class="brand" href="#top" aria-label="E-11 Health, back to top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <span class="brand-name">E-11 Health</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#map-section">Map</a>
+        <a href="#numbers">Numbers</a>
+        <a href="#how">How it works</a>
+        <a href="#about">About</a>
+      </nav>
+      <button id="themeToggle" class="nav-icon" aria-label="Switch to dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="viewport-content">
+        <p class="eyebrow">Web GIS Application · Assignment 3</p>
+        <h1 id="heroTitle">Health facilities in E-11</h1>
+        <p class="hero-subhead">Hospitals and diagnostic laboratories in sector E-11, Islamabad, on one live map.</p>
+        <p class="hero-tagline">Every point comes from a PostGIS database through an Express API.</p>
+        <div class="button-group">
+          <a class="button" href="#map-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>
+            Open the map
+          </a>
+          <a class="button button-secondary" href="#how">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            How it works
+          </a>
+        </div>
+        <dl class="hero-stats" id="heroStats" aria-live="polite">
+          <div><dt>Hospitals</dt><dd data-stat="hospitals">–</dd></div>
+          <div><dt>Labs</dt><dd data-stat="labs">–</dd></div>
+          <div><dt>Study area</dt><dd><span data-stat="area">–</span><small> km²</small></dd></div>
+          <div><dt>Hospital to lab</dt><dd><span data-stat="avg">–</span><small> m avg</small></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="map-section" aria-labelledby="mapTitle">
+      <div class="viewport-content wide">
+        <h2 class="section-headline" id="mapTitle">Facilities map</h2>
+        <p class="section-intro">Search, filter by category, open a marker for its details, or right-click the map to find the nearest facilities.</p>
+
+        <div class="map-shell">
+          <aside class="sidebar" id="sidebar" aria-label="Facilities">
+            <div class="sidebar-head">
+              <label class="visually-hidden" for="search">Search facilities</label>
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="search" type="search" placeholder="Search name, address or service" autocomplete="off">
+              </div>
+
+              <div class="segmented" role="radiogroup" aria-label="Filter by category">
+                <button class="segment active" role="radio" aria-checked="true" data-category="">All</button>
+                <button class="segment" role="radio" aria-checked="false" data-category="Hospital"><span class="dot hospital" aria-hidden="true"></span>Hospitals</button>
+                <button class="segment" role="radio" aria-checked="false" data-category="Diagnostic Laboratory"><span class="dot lab" aria-hidden="true"></span>Labs</button>
+              </div>
+              <p class="result-count" id="resultCount" aria-live="polite"></p>
+            </div>
+
+            <ul class="list" id="facilityList" aria-label="Facility list"></ul>
+
+            <section class="nearest" id="nearestPanel" hidden aria-labelledby="nearestTitle">
+              <div class="nearest-head">
+                <h3 id="nearestTitle">Nearest to your point</h3>
+                <button class="close-btn" id="clearNearest" aria-label="Clear nearest results">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+              </div>
+              <ol id="nearestList"></ol>
+            </section>
+
+            <p class="hint">Right-click or long-press the map to find the three nearest facilities.</p>
+          </aside>
+
+          <div id="map" role="region" aria-label="Map of health facilities in E-11"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="numbers" aria-labelledby="numbersTitle">
+      <div class="viewport-content">
+        <h2 class="section-headline" id="numbersTitle">By the numbers</h2>
+        <p class="section-intro">Calculated by PostGIS on each visit, so the figures change as soon as the table does.</p>
+        <div class="card-grid">
+          <article class="card">
+            <p class="eyebrow">Coverage</p>
+            <h3 class="card-title">Facilities per sub-sector</h3>
+            <ul class="bar-list" id="subSectorBars"></ul>
+          </article>
+          <article class="card">
+            <p class="eyebrow">Spatial checks</p>
+            <h3 class="card-title">Inside the boundary</h3>
+            <p class="big-number"><span id="insideCount">–</span><small> of <span id="totalCount">–</span></small></p>
+            <p class="card-copy">Facilities whose point falls inside the E-11 polygon (<code>ST_Contains</code>). Golra Hospital sits on Golra Road just south of the sector line and is kept as the nearest hospital for the sector.</p>
+            <p class="footnote">Average distance from each hospital to its nearest lab: <b id="avgDistance">–</b> (KNN <code>&lt;-&gt;</code> plus geography <code>ST_Distance</code>).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="how" aria-labelledby="howTitle">
+      <div class="viewport-content">
+        <h2 class="section-headline" id="howTitle">How it works</h2>
+        <p class="section-intro">Three layers, each doing one job.</p>
+        <ol class="steps">
+          <li class="card">
+            <span class="step-number" aria-hidden="true">1</span>
+            <h3 class="card-title">PostGIS stores</h3>
+            <p class="card-copy">Two tables in PostgreSQL: <code>health_facilities</code> with <code>geometry(Point, 4326)</code> and a GiST index, and <code>study_area</code> with the E-11 polygon.</p>
+          </li>
+          <li class="card">
+            <span class="step-number" aria-hidden="true">2</span>
+            <h3 class="card-title">Express serves</h3>
+            <p class="card-copy">A Node.js and Express API runs parameterised SQL and returns GeoJSON built in the database with <code>ST_AsGeoJSON</code>.</p>
+          </li>
+          <li class="card">
+            <span class="step-number" aria-hidden="true">3</span>
+            <h3 class="card-title">Leaflet shows</h3>
+            <p class="card-copy">The browser fetches the API, draws markers and the boundary, and asks the API again for nearest-facility searches.</p>
+          </li>
+        </ol>
+
+        <article class="card endpoints">
+          <h3 class="card-title">API endpoints</h3>
+          <ul class="rows">
+            <li><code>GET /api/facilities</code><span>All facilities as GeoJSON, with <code>?category=</code> and <code>?q=</code></span></li>
+            <li><code>GET /api/facilities/:id</code><span>One facility</span></li>
+            <li><code>GET /api/nearest?lat=&amp;lng=</code><span>Nearest facilities with distance in metres</span></li>
+            <li><code>GET /api/study-area</code><span>E-11 boundary polygon and area</span></li>
+            <li><code>GET /api/stats</code><span>Counts, coverage and distances</span></li>
+            <li><code>GET /api/health</code><span>Database and PostGIS version check</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="aboutTitle">
+      <div class="viewport-content">
+        <h2 class="section-headline" id="aboutTitle">About the data</h2>
+        <div class="card-grid">
+          <article class="card">
+            <p class="eyebrow">Sources</p>
+            <h3 class="card-title">Where the records come from</h3>
+            <p class="card-copy">Names, addresses and phone numbers come from public directories: oladoc, Graana, Instacare, Healthwire, the Islamabad Healthcare Regulatory Authority list and insurer panel lists. Sub-sector reference points and Golra Hospital come from OpenStreetMap.</p>
+          </article>
+          <article class="card">
+            <p class="eyebrow">Accuracy</p>
+            <h3 class="card-title">How the points were placed</h3>
+            <p class="card-copy">The directories publish addresses but not coordinates, so most facilities were placed inside their listed sub-sector and are marked <b>Approximate</b> in their popup. The E-11 boundary is drawn from OpenStreetMap sub-sector positions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="viewport-content">
+      <p>Muhammad Abdullah · BS Remote Sensing &amp; GIS · COMSATS University Islamabad</p>
+      <p>Map data © OpenStreetMap contributors (ODbL). Tiles © Esri. Built with PostgreSQL, PostGIS, Express and Leaflet.</p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

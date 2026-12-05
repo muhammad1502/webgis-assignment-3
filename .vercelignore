@@ -1,0 +1,9 @@
+.vercel
+.env*
+.git
+.claude
+*.pdf
+*.zip
+screenshots
+report
+database
