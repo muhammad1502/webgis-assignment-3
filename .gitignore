@@ -13,6 +13,3 @@ desktop.ini
 *.zip
 screenshots/
 report/
-
-.vercel
-.env*
