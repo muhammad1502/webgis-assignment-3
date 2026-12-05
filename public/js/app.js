@@ -4,28 +4,18 @@ const root = document.documentElement;
 const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
 
 // ---------- Base maps ----------
+const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const baseLayers = {
-  'Streets': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
-  }),
-  'Light': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, maxNativeZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
-  }),
-  'Dark': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, maxNativeZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
-  }),
+  'Streets': L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTR, className: 'tiles-osm' }),
+  'Grey': L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTR, className: 'tiles-grey' }),
   'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Tiles &copy; Esri',
   }),
 };
 
 const isDark = () => root.getAttribute('data-theme') === 'dark';
-const map = L.map('map', { center: E11_CENTER, zoom: 15, layers: [baseLayers[isDark() ? 'Dark' : 'Light']] });
-
-// The base map follows the theme until the visitor picks one from the layer control
-let baseChosenByUser = false;
-let switchingBase = false;
-map.on('baselayerchange', () => { if (!switchingBase) baseChosenByUser = true; });
+const map = L.map('map', { center: E11_CENTER, zoom: 15, layers: [baseLayers.Streets] });
 
 // ---------- Overlays ----------
 const areaStyle = () => ({
@@ -118,13 +108,6 @@ function applyTheme(mode, { remember } = { remember: false }) {
   themeToggle.setAttribute('aria-label', mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
   if (remember) { try { localStorage.setItem('theme-mode', mode); } catch (e) { /* storage blocked */ } }
 
-  if (!baseChosenByUser) {
-    switchingBase = true;
-    const want = baseLayers[mode === 'dark' ? 'Dark' : 'Light'];
-    Object.values(baseLayers).forEach((layer) => { if (layer !== want && map.hasLayer(layer)) map.removeLayer(layer); });
-    if (!map.hasLayer(want)) map.addLayer(want);
-    switchingBase = false;
-  }
   studyAreaLayer.setStyle(areaStyle());
   restyleNearest();
 }
@@ -247,9 +230,10 @@ function focusFacility(id) {
   const layer = isHospital(marker.feature.properties) ? hospitalLayer : labLayer;
   if (!map.hasLayer(layer)) map.addLayer(layer);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Open the popup after the move ends so its auto-pan is not cancelled by the flight.
+  map.once('moveend', () => marker.openPopup());
   if (reduce) map.setView(marker.getLatLng(), 17);
   else map.flyTo(marker.getLatLng(), 17, { duration: 0.6 });
-  marker.openPopup();
   document.querySelectorAll('#facilityList li').forEach((li) => li.classList.toggle('selected', Number(li.dataset.id) === id));
 }
 

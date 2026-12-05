@@ -348,6 +348,15 @@ code { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospac
 .facility-marker.lab { background: var(--lab); }
 .leaflet-marker-icon:hover .facility-marker { transform: rotate(-45deg) scale(1.1); }
 
+/* Leaflet draws vectors in its own SVG; undo the icon sizing above for it */
+.leaflet-pane svg, svg.leaflet-attribution-flag { width: auto; height: auto; stroke: none; fill: none; }
+.leaflet-attribution-flag { display: none !important; }
+
+/* OpenStreetMap tiles: a grey version, and a dimmed inverted version in dark mode */
+.tiles-grey { filter: grayscale(1) contrast(0.95) brightness(1.04); }
+:root[data-theme='dark'] .tiles-osm { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6); }
+:root[data-theme='dark'] .tiles-grey { filter: grayscale(1) invert(1) brightness(0.9) contrast(0.85); }
+
 /* Leaflet chrome on tokens so both themes match */
 .leaflet-container { font-family: var(--font); font-size: 13px; }
 .leaflet-bar, .leaflet-control-layers {
