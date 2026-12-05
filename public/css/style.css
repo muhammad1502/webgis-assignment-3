@@ -108,7 +108,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 html { scroll-padding-top: calc(var(--nav-height) + 12px); scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 a { color: var(--link); }
-code { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 6px; background: var(--fill-quiet); letter-spacing: 0; }
+code { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 6px; background: var(--fill-quiet); letter-spacing: 0; font-variant-ligatures: none; white-space: nowrap; }
 
 /* Global nav: sticky and translucent; blur on ::before so it never traps fixed children */
 .globalnav {
